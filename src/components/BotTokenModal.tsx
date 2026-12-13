@@ -248,7 +248,7 @@ export const BotTokenModal: React.FC<BotTokenModalProps> = ({
                 type="url"
                 value={webAppUrlInput}
                 onChange={(e) => setWebAppUrlInput(e.target.value)}
-                placeholder="https://ais-pre-..."
+                placeholder="https://smartstore-baic.onrender.com"
                 className="h-10 flex-1 rounded-xl border border-white/15 bg-slate-950 px-3 font-mono text-[11px] text-cyan-200 focus:border-cyan-400 focus:outline-none"
               />
               <button
@@ -300,9 +300,9 @@ export const BotTokenModal: React.FC<BotTokenModalProps> = ({
               </div>
             </div>
 
-            {error && (
+            {(error || status.lastError) && (
               <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-                {error}
+                {error || status.lastError}
               </div>
             )}
 

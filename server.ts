@@ -20,6 +20,7 @@ import {
   connectTelegramBot,
   disconnectTelegramBot,
   getTelegramBotStatus,
+  handleTelegramWebhookUpdate,
   restoreTelegramBotFromStorageOrEnv,
   toPublicSharedUrl,
   updateTelegramWebAppUrl,
@@ -32,6 +33,9 @@ interface AuthedRequest extends Request {
 const PORT = Number(process.env.PORT) || 3000;
 
 function resolveAppUrl(req: Request): string {
+  if (process.env.TELEGRAM_WEBAPP_URL) {
+    return toPublicSharedUrl(process.env.TELEGRAM_WEBAPP_URL);
+  }
   if (process.env.RENDER_EXTERNAL_URL) {
     return toPublicSharedUrl(process.env.RENDER_EXTERNAL_URL);
   }
@@ -295,6 +299,19 @@ async function startServer(): Promise<void> {
   app.post('/api/telegram/disconnect', requireStoreAuth, (_req, res) => {
     const status = disconnectTelegramBot();
     res.json(status);
+  });
+
+  app.post('/api/telegram/webhook', async (req, res) => {
+    const secretHeader = req.headers['x-telegram-bot-api-secret-token'];
+    const result = await handleTelegramWebhookUpdate(
+      req.body || {},
+      Array.isArray(secretHeader) ? secretHeader[0] : secretHeader
+    );
+    if (!result.authorized) {
+      res.status(401).json({ ok: false });
+      return;
+    }
+    res.json({ ok: true });
   });
 
   app.get('/api/health', (_req, res) => {
