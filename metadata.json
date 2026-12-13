@@ -1,0 +1,6 @@
+{
+  "name": "SmartStore POS",
+  "description": "Professional do'kon boshqaruvi tizimi — Kassa, Mahsulotlar, Sotuvlar, Qarzdorlar, Kirim-Chiqim, PDF Cheklar va Telegram Bot integratsiyasi.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
