@@ -29,9 +29,12 @@ interface AuthedRequest extends Request {
   storeId?: string;
 }
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 function resolveAppUrl(req: Request): string {
+  if (process.env.RENDER_EXTERNAL_URL) {
+    return toPublicSharedUrl(process.env.RENDER_EXTERNAL_URL);
+  }
   if (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL') {
     return toPublicSharedUrl(process.env.APP_URL);
   }
@@ -42,7 +45,7 @@ function resolveAppUrl(req: Request): string {
   if (host) {
     return toPublicSharedUrl(`${proto}://${host}`);
   }
-  return 'http://localhost:3000';
+  return `http://localhost:${PORT}`;
 }
 
 function isSafeExternalHttpsUrl(rawUrl: string): boolean {
@@ -294,8 +297,15 @@ async function startServer(): Promise<void> {
     res.json(status);
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
   // Mount Vite middleware in development or static dist in production
-  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.resolve(process.cwd(), 'dist'));
+  const distPath = path.resolve(process.cwd(), 'dist');
+  const isProd =
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER)) &&
+    fs.existsSync(distPath);
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -304,7 +314,6 @@ async function startServer(): Promise<void> {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

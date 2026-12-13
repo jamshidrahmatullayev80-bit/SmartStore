@@ -4,6 +4,7 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   ExternalLink,
   Eye,
@@ -11,6 +12,7 @@ import {
   Globe,
   PowerOff,
   Send,
+  Server,
   X,
 } from 'lucide-react';
 import type { TelegramBotStatus } from '../types';
@@ -38,6 +40,8 @@ export const BotTokenModal: React.FC<BotTokenModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [renderGuideOpen, setRenderGuideOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -317,6 +321,89 @@ export const BotTokenModal: React.FC<BotTokenModalProps> = ({
               </span>
             </button>
           </form>
+
+          {/* Render.com Deployment Guide */}
+          <div className="border-t border-white/10 pt-3">
+            <button
+              type="button"
+              onClick={() => setRenderGuideOpen(!renderGuideOpen)}
+              className="flex min-h-[42px] w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            >
+              <span className="flex items-center gap-2">
+                <Server className="h-4 w-4 text-cyan-300" />
+                <span>Render.com (GitHub + Free) ga joylash yo&apos;riqnomasi</span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${renderGuideOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {renderGuideOpen && (
+              <div className="mt-2.5 space-y-2.5 rounded-2xl border border-white/10 bg-slate-950/80 p-3.5 text-[11px] leading-relaxed text-slate-300">
+                <ol className="list-inside list-decimal space-y-1">
+                  <li>Kodni GitHub repozitoriyangizga yuklang (`render.yaml` fayli tayyor).</li>
+                  <li>
+                    Render Dashboard&apos;da <strong>+ New → Web Service</strong> bosing va
+                    GitHub repozitoriyani ulang (<strong>Free</strong> tarif).
+                  </li>
+                  <li>Quyidagi buyruqlarni kiriting:</li>
+                </ol>
+
+                {[
+                  {
+                    id: 'build',
+                    label: 'Build Command',
+                    value: 'npm install --include=dev --legacy-peer-deps && npm run build',
+                  },
+                  {
+                    id: 'start',
+                    label: 'Start Command',
+                    value: 'npm start',
+                  },
+                  {
+                    id: 'health',
+                    label: 'Health Check Path',
+                    value: '/api/health',
+                  },
+                ].map((cmd) => (
+                  <div
+                    key={cmd.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d1426] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-slate-400">{cmd.label}</div>
+                      <div
+                        translate="no"
+                        className="notranslate truncate font-mono text-cyan-200"
+                      >
+                        {cmd.value}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(cmd.value);
+                        setCopiedField(cmd.id);
+                        setTimeout(() => setCopiedField(null), 1600);
+                      }}
+                      className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-white/20"
+                    >
+                      {copiedField === cmd.id ? 'Nusxalandi' : 'Nusxa'}
+                    </button>
+                  </div>
+                ))}
+
+                <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-2.5 text-slate-300">
+                  <strong>Environment Variables:</strong> Render&apos;da{' '}
+                  <span className="font-mono text-cyan-300">TELEGRAM_BOT_TOKEN</span> (tokeningiz)
+                  va <span className="font-mono text-cyan-300">SESSION_SECRET</span> (istalgan
+                  uzun matn) qo&apos;shing. Deploy tugagach bot{' '}
+                  <span className="font-mono text-emerald-300">https://...onrender.com</span>{' '}
+                  manziliga avtomatik ulanadi va Google login so&apos;ramaydi.
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

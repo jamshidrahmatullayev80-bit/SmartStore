@@ -46,7 +46,7 @@ export function toPublicSharedUrl(rawUrl: string): string {
 }
 
 function normalizeWebAppUrl(candidateUrl?: string): string {
-  const raw = candidateUrl || process.env.APP_URL || '';
+  const raw = candidateUrl || process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || '';
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
@@ -262,10 +262,11 @@ export async function updateTelegramWebAppUrl(nextUrl: string): Promise<Telegram
 }
 
 export async function restoreTelegramBotFromStorageOrEnv(): Promise<void> {
+  const defaultExternalUrl = process.env.RENDER_EXTERNAL_URL || process.env.APP_URL;
   const envToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (envToken && TOKEN_REGEX.test(envToken)) {
     try {
-      await connectTelegramBot(envToken, process.env.APP_URL, 'env');
+      await connectTelegramBot(envToken, defaultExternalUrl, 'env');
       return;
     } catch (err) {
       lastError = err instanceof Error ? err.message : 'Env bot ulanish xatosi';
@@ -277,7 +278,7 @@ export async function restoreTelegramBotFromStorageOrEnv(): Promise<void> {
       const raw = JSON.parse(fs.readFileSync(BOT_CONFIG_FILE, 'utf8')) as BotPersistedConfig;
       if (raw.token && TOKEN_REGEX.test(raw.token)) {
         startedUsers = new Set(Array.isArray(raw.startedUsers) ? raw.startedUsers : []);
-        const upgradedUrl = toPublicSharedUrl(raw.webAppUrl || process.env.APP_URL || '');
+        const upgradedUrl = toPublicSharedUrl(defaultExternalUrl || raw.webAppUrl || '');
         await connectTelegramBot(raw.token, upgradedUrl, 'ui');
       }
     } catch {
