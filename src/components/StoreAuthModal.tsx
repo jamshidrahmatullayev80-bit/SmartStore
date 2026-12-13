@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Database, KeyRound, Lock, PlusCircle, ShieldCheck, Store, X } from 'lucide-react';
 import type { StorePublicInfo } from '../types';
+import { ModalShell } from './ModalShell';
 
 interface StoreAuthModalProps {
   open: boolean;
@@ -56,9 +57,9 @@ export const StoreAuthModal: React.FC<StoreAuthModalProps> = ({
     }
   };
 
-  const card = (
-    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+  const cardContent = (
+    <>
+      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
         <div className="flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
             <Database className="h-5 w-5" />
@@ -90,7 +91,7 @@ export const StoreAuthModal: React.FC<StoreAuthModalProps> = ({
         )}
       </div>
 
-      <div className="space-y-4 p-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
         {/* Mode Tabs */}
         <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950 p-1">
           <button
@@ -238,16 +239,20 @@ export const StoreAuthModal: React.FC<StoreAuthModalProps> = ({
           </button>
         </form>
       </div>
-    </div>
+    </>
   );
 
   if (embedded) {
-    return card;
+    return (
+      <div className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
+        {cardContent}
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      {card}
-    </div>
+    <ModalShell open={open} maxWidthClass="max-w-md">
+      {cardContent}
+    </ModalShell>
   );
 };

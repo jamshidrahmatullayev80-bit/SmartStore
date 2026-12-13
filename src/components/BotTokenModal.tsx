@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { TelegramBotStatus } from '../types';
+import { ModalShell } from './ModalShell';
 
 interface BotTokenModalProps {
   open: boolean;
@@ -103,34 +104,33 @@ export const BotTokenModal: React.FC<BotTokenModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-cyan-400/25 bg-[#0f1629] shadow-[0_24px_80px_rgba(6,182,212,0.22)]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
-              <Bot className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-display text-base font-bold text-white">
-                Telegram Bot Token Ulash
-              </h3>
-              <p className="text-xs text-slate-400">
-                Bot ichida &ldquo;Ilovani ochish&rdquo; tugmasi saytni birdaniga ochadi
-              </p>
-            </div>
+    <ModalShell open={open} maxWidthClass="max-w-lg">
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
+            <Bot className="h-5 w-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-            aria-label="Yopish"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div>
+            <h3 className="font-display text-base font-bold text-white">
+              Telegram Bot Token Ulash
+            </h3>
+            <p className="text-xs text-slate-400">
+              Bot ichida &ldquo;Ilovani ochish&rdquo; tugmasi saytni birdaniga ochadi
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+          aria-label="Yopish"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
-        <div className="space-y-4 p-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {/* Why Telegram WebApp shows blank / Google Login & Own Server explanation */}
           {status.notPublishedYet ? (
             <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs text-amber-100">
@@ -404,8 +404,7 @@ export const BotTokenModal: React.FC<BotTokenModalProps> = ({
               </div>
             )}
           </div>
-        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };

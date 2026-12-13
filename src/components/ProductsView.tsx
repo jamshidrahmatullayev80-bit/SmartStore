@@ -4,6 +4,7 @@ import type { Product } from '../types';
 import { formatUZS, generateEan13 } from '../utils/format';
 import { playBarcodeBeep, unlockScannerAudio } from '../utils/sound';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
+import { ModalShell } from './ModalShell';
 
 interface ProductsViewProps {
   products: Product[];
@@ -354,23 +355,21 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
       </div>
 
       {/* Add/Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
-              <h3 className="font-display text-base font-bold text-white">
-                {editing ? 'Mahsulotni tahrirlash' : "Yangi mahsulot qo'shish"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <ModalShell open={modalOpen} maxWidthClass="max-w-lg">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <h3 className="font-display text-base font-bold text-white">
+            {editing ? 'Mahsulotni tahrirlash' : "Yangi mahsulot qo'shish"}
+          </h3>
+          <button
+            type="button"
+            onClick={() => setModalOpen(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5 p-5">
+        <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain p-4 sm:p-5">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-300">Mahsulot nomi *</label>
                 <input
@@ -542,10 +541,8 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                   {saving ? 'Saqlanmoqda...' : 'Saqlash'}
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+        </form>
+      </ModalShell>
       {/* Barcode Scanner Modal for Products */}
       <BarcodeScannerModal
         open={scannerOpen}

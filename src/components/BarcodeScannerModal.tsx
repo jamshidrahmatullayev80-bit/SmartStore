@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Flashlight, ScanBarcode, X } from 'lucide-react';
+import { ModalShell } from './ModalShell';
 
 interface BarcodeScannerModalProps {
   open: boolean;
@@ -153,26 +154,26 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <ScanBarcode className="h-5 w-5 text-cyan-400" />
-            <div>
-              <h3 className="font-display text-sm font-bold text-white">{title}</h3>
-              <p className="text-[11px] text-slate-400">{subtitle}</p>
-            </div>
+    <ModalShell open={open} zIndexClass="z-[95]" maxWidthClass="max-w-md">
+      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <ScanBarcode className="h-5 w-5 text-cyan-400" />
+          <div>
+            <h3 className="font-display text-sm font-bold text-white">{title}</h3>
+            <p className="text-[11px] text-slate-400">{subtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-            aria-label="Yopish"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+          aria-label="Yopish"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="relative aspect-[4/3] bg-black">
           <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -198,7 +199,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             />
             <button
               type="submit"
-              className="h-10 shrink-0 rounded-xl bg-cyan-500/20 border border-cyan-400/30 px-3 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
+              className="h-10 shrink-0 rounded-xl border border-cyan-400/30 bg-cyan-500/20 px-3 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
             >
               Tasdiqlash
             </button>
@@ -230,6 +231,6 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };

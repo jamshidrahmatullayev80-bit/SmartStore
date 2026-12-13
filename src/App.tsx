@@ -295,34 +295,36 @@ export default function App() {
 
   if (!authToken || !snapshot) {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#0a0e1a] p-4 text-slate-100">
+      <div className="relative flex min-h-dvh flex-col items-center overflow-y-auto overscroll-contain bg-[#0a0e1a] p-4 text-slate-100">
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="absolute -top-40 left-1/4 h-[420px] w-[420px] rounded-full bg-[#764ba2]/20 blur-[140px]" />
           <div className="absolute bottom-0 right-1/4 h-[360px] w-[360px] rounded-full bg-cyan-500/10 blur-[130px]" />
         </div>
 
-        <div className="relative z-10 mb-5 text-center">
-          <div className="font-display text-3xl font-extrabold tracking-tight text-white">
-            SmartStore{' '}
-            <span className="bg-gradient-to-r from-cyan-300 to-emerald-400 bg-clip-text text-transparent">
-              POS
-            </span>
+        <div className="relative z-10 my-auto flex w-full max-w-md flex-col items-center py-2">
+          <div className="mb-5 text-center">
+            <div className="font-display text-3xl font-extrabold tracking-tight text-white">
+              SmartStore{' '}
+              <span className="bg-gradient-to-r from-cyan-300 to-emerald-400 bg-clip-text text-transparent">
+                POS
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              Professional do&apos;kon boshqaruvi tizimi
+              {botStatus.connected && botStatus.botUsername
+                ? ` · Bot: @${botStatus.botUsername}`
+                : ''}
+            </p>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Professional do&apos;kon boshqaruvi tizimi
-            {botStatus.connected && botStatus.botUsername
-              ? ` · Bot: @${botStatus.botUsername}`
-              : ''}
-          </p>
-        </div>
 
-        <div className="relative z-10 w-full max-w-md">
-          <StoreAuthModal
-            open={true}
-            embedded={true}
-            onRegisterStore={handleRegisterStore}
-            onLoginStore={handleLoginStore}
-          />
+          <div className="w-full">
+            <StoreAuthModal
+              open={true}
+              embedded={true}
+              onRegisterStore={handleRegisterStore}
+              onLoginStore={handleLoginStore}
+            />
+          </div>
         </div>
       </div>
     );
@@ -405,7 +407,7 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="relative z-10 mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+      <main className="relative mx-auto max-w-7xl px-4 pt-4 sm:px-6">
         {/* Workspace Utility Strip (Store Database Switcher + Logout) */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/10 bg-[#11172a]/75 px-4 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-slate-300">

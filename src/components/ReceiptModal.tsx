@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, Download, Printer, X } from 'lucide-react';
 import type { Sale, StorePublicInfo } from '../types';
 import { buildBarcodeBars, formatDateTime, formatUZS } from '../utils/format';
+import { ModalShell } from './ModalShell';
 
 interface ReceiptModalProps {
   sale: Sale | null;
@@ -118,23 +119,22 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, store, onClose
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
-          <div>
-            <h3 className="font-display text-base font-bold text-white">Professional Chek</h3>
-            <p className="font-mono text-xs text-cyan-300">#{sale.receiptNumber}</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
-            aria-label="Yopish"
-          >
-            <X className="h-5 w-5" />
-          </button>
+    <ModalShell open={Boolean(sale)} maxWidthClass="max-w-md">
+      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-3.5">
+        <div>
+          <h3 className="font-display text-base font-bold text-white">Professional Chek</h3>
+          <p className="font-mono text-xs text-cyan-300">#{sale.receiptNumber}</p>
         </div>
+        <button
+          onClick={onClose}
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+          aria-label="Yopish"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
-        <div className="flex-1 overflow-y-auto bg-slate-950/60 p-4 sm:p-5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-950/60 p-4 sm:p-5">
           {/* Crisp Paper Receipt */}
           <div
             id="printable-receipt"
@@ -259,7 +259,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, store, onClose
         </div>
 
         {/* Actions */}
-        <div className="grid grid-cols-3 gap-2 border-t border-white/10 bg-[#0b1020] p-3">
+        <div className="grid shrink-0 grid-cols-3 gap-2 border-t border-white/10 bg-[#0b1020] p-3">
           <button
             onClick={handlePrint}
             className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 whitespace-nowrap"
@@ -282,8 +282,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, store, onClose
             <span>{copied ? 'Nusxalandi' : 'Matn'}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
 

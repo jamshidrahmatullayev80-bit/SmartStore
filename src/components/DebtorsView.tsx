@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, CreditCard, Phone, Plus, Search, UserCheck, Users, X } from 'lucide-react';
 import type { Debtor } from '../types';
 import { formatDateTime, formatUZS } from '../utils/format';
+import { ModalShell } from './ModalShell';
 
 interface DebtorsViewProps {
   debtors: Debtor[];
@@ -257,20 +258,18 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
       )}
 
       {/* Add Debtor Modal */}
-      {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
-              <h3 className="font-display text-base font-bold text-white">Yangi qarzdor</h3>
-              <button
-                type="button"
-                onClick={() => setAddOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAddDebtor} className="space-y-3 p-5">
+      <ModalShell open={addOpen} maxWidthClass="max-w-md">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <h3 className="font-display text-base font-bold text-white">Yangi qarzdor</h3>
+          <button
+            type="button"
+            onClick={() => setAddOpen(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <form onSubmit={handleAddDebtor} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 sm:p-5">
               <div>
                 <label className="mb-1 block text-xs text-slate-300">Mijoz ismi *</label>
                 <input
@@ -336,31 +335,28 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                   Saqlash
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+        </form>
+      </ModalShell>
 
       {/* Payment Modal */}
-      {payingDebtor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
-              <div className="flex items-center gap-2">
-                <UserCheck className="h-5 w-5 text-cyan-400" />
-                <h3 className="font-display text-base font-bold text-white">
-                  Qarz to&apos;lovini qabul qilish
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPayingDebtor(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handlePaySubmit} className="space-y-3.5 p-5">
+      <ModalShell open={Boolean(payingDebtor)} maxWidthClass="max-w-md">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <UserCheck className="h-5 w-5 text-cyan-400" />
+            <h3 className="font-display text-base font-bold text-white">
+              Qarz to&apos;lovini qabul qilish
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPayingDebtor(null)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        {payingDebtor && (
+          <form onSubmit={handlePaySubmit} className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain p-4 sm:p-5">
               <div className="rounded-xl border border-white/10 bg-slate-950/70 p-3 text-xs">
                 <div className="text-slate-400">Mijoz: {payingDebtor.name}</div>
                 <div className="mt-1 font-mono text-base font-bold text-amber-400 tabular-nums">
@@ -431,10 +427,9 @@ export const DebtorsView: React.FC<DebtorsViewProps> = ({
                   Tasdiqlash
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        )}
+      </ModalShell>
     </div>
   );
 };
