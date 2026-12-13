@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Barcode, Edit3, Package, Plus, Search, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Barcode, Camera, Edit3, Package, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Product } from '../types';
 import { formatUZS, generateEan13 } from '../utils/format';
+import { playBarcodeBeep, unlockScannerAudio } from '../utils/sound';
+import { BarcodeScannerModal } from './BarcodeScannerModal';
 
 interface ProductsViewProps {
   products: Product[];
@@ -31,6 +33,8 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
   const [editing, setEditing] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerMode, setScannerMode] = useState<'toolbar' | 'modal'>('modal');
 
   // Form state
   const [name, setName] = useState('');
@@ -62,10 +66,10 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     });
   }, [products, search, filterLowStock]);
 
-  const openCreate = () => {
+  const openCreate = (presetBarcode?: string) => {
     setEditing(null);
     setName('');
-    setBarcode(generateEan13());
+    setBarcode(presetBarcode || generateEan13());
     setCategory('Oziq-ovqat');
     setBuyPrice('');
     setSellPrice('');
@@ -123,6 +127,30 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     return { diff, pct };
   }, [buyPrice, sellPrice]);
 
+  const duplicateBarcodeMatch = useMemo(() => {
+    const code = barcode.trim();
+    if (!code) return null;
+    return products.find((p) => p.barcode === code && p.id !== editing?.id) || null;
+  }, [barcode, products, editing?.id]);
+
+  const handleBarcodeScanned = (rawCode: string): boolean => {
+    const code = rawCode.trim();
+    if (!code) return false;
+    playBarcodeBeep();
+    setScannerOpen(false);
+    if (scannerMode === 'toolbar') {
+      const existing = products.find((p) => p.barcode === code);
+      if (existing) {
+        openEdit(existing);
+      } else {
+        openCreate(code);
+      }
+      return true;
+    }
+    setBarcode(code);
+    return true;
+  };
+
   return (
     <div className="space-y-5">
       {/* KPI Strip */}
@@ -174,14 +202,28 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 whitespace-nowrap"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Yangi mahsulot</span>
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              unlockScannerAudio();
+              setScannerMode('toolbar');
+              setScannerOpen(true);
+            }}
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 whitespace-nowrap"
+          >
+            <Camera className="h-4 w-4" />
+            <span>Skaner bilan qo&apos;shish</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openCreate()}
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 whitespace-nowrap"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Yangi mahsulot</span>
+          </button>
+        </div>
       </div>
 
       {/* Products List (Mobile Cards + Desktop Table) */}
@@ -354,13 +396,32 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                     />
                     <button
                       type="button"
+                      onClick={() => {
+                        unlockScannerAudio();
+                        setScannerMode('modal');
+                        setScannerOpen(true);
+                      }}
+                      title="Kamera bilan skanerlash"
+                      className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3 text-cyan-200 hover:bg-cyan-500/25"
+                      aria-label="Kamera bilan skanerlash"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setBarcode(generateEan13())}
                       title="Yangi shtrix-kod yaratish"
                       className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 text-cyan-300 hover:bg-white/10"
+                      aria-label="Yangi shtrix-kod yaratish"
                     >
                       <Barcode className="h-4 w-4" />
                     </button>
                   </div>
+                  {duplicateBarcodeMatch && (
+                    <p className="mt-1 text-[11px] text-amber-300">
+                      Bazada bor: {duplicateBarcodeMatch.name}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -485,6 +546,19 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           </div>
         </div>
       )}
+      {/* Barcode Scanner Modal for Products */}
+      <BarcodeScannerModal
+        open={scannerOpen}
+        title="Mahsulot shtrix-kodini skanerlash"
+        subtitle="Mahsulot qadog'idagi shtrix-kodni kamera qarshisiga tuting"
+        onClose={() => setScannerOpen(false)}
+        onDetected={handleBarcodeScanned}
+        onTestScan={() => {
+          unlockScannerAudio();
+          handleBarcodeScanned(generateEan13());
+        }}
+        testButtonLabel="Kod yaratish"
+      />
     </div>
   );
 };

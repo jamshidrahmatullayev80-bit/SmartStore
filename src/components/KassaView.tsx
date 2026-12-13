@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Camera,
-  Flashlight,
   Minus,
   Plus,
   ScanBarcode,
@@ -9,11 +8,12 @@ import {
   ShoppingBag,
   Trash2,
   UserPlus,
-  X,
   Zap,
 } from 'lucide-react';
 import type { Debtor, PaymentMethod, Product, Sale } from '../types';
 import { formatUZS } from '../utils/format';
+import { playBarcodeBeep, playErrorBeep, unlockScannerAudio } from '../utils/sound';
+import { BarcodeScannerModal } from './BarcodeScannerModal';
 
 interface CartLine {
   product: Product;
@@ -59,10 +59,6 @@ export const KassaView: React.FC<KassaViewProps> = ({
 
   // Camera scanner state
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [torchOn, setTorchOn] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
 
   const categories = useMemo(() => {
     const set = new Set<string>(['Barchasi']);
@@ -89,25 +85,35 @@ export const KassaView: React.FC<KassaViewProps> = ({
   const discountVal = Math.min(subtotal, Math.max(0, Math.round(Number(discount) || 0)));
   const total = Math.max(0, subtotal - discountVal);
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, opts?: { beep?: boolean }): boolean => {
     if (product.stock <= 0) {
       setError(`"${product.name}" omborda tugagan!`);
-      return;
+      if (opts?.beep) playErrorBeep();
+      return false;
     }
+    const existing = cart.find((l) => l.product.id === product.id);
+    if (existing && existing.qty + 1 > product.stock) {
+      setError(`"${product.name}" dan faqat ${product.stock} ${product.unit} mavjud`);
+      if (opts?.beep) playErrorBeep();
+      return false;
+    }
+
     setError(null);
     setCart((prev) => {
-      const existing = prev.find((l) => l.product.id === product.id);
-      if (existing) {
-        if (existing.qty + 1 > product.stock) {
-          setError(`"${product.name}" dan faqat ${product.stock} ${product.unit} mavjud`);
-          return prev;
-        }
+      const found = prev.find((l) => l.product.id === product.id);
+      if (found) {
+        if (found.qty + 1 > product.stock) return prev;
         return prev.map((l) =>
           l.product.id === product.id ? { ...l, qty: l.qty + 1 } : l
         );
       }
       return [...prev, { product, qty: 1 }];
     });
+
+    if (opts?.beep) {
+      playBarcodeBeep();
+    }
+    return true;
   };
 
   const updateQty = (productId: string, delta: number) => {
@@ -130,122 +136,54 @@ export const KassaView: React.FC<KassaViewProps> = ({
 
   const handleBarcodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    unlockScannerAudio();
     const code = search.trim();
     if (!code) return;
     const found = products.find((p) => p.barcode === code);
     if (found) {
-      addToCart(found);
-      setScanToast(`Qo'shildi: ${found.name}`);
-      setSearch('');
-      setTimeout(() => setScanToast(null), 1800);
+      if (addToCart(found, { beep: true })) {
+        setScanToast(`Qo'shildi: ${found.name}`);
+        setSearch('');
+        setTimeout(() => setScanToast(null), 1800);
+      }
+    } else {
+      playErrorBeep();
+      setError(`Shtrix-kod topilmadi: ${code}`);
     }
   };
 
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
+  const handleScannedBarcode = (rawCode: string): boolean => {
+    const code = rawCode.trim();
+    const found = products.find((p) => p.barcode === code);
+    if (!found) {
+      playErrorBeep();
+      setError(`Shtrix-kod bazada topilmadi: ${code}`);
+      return false;
     }
-    setTorchOn(false);
-  };
-
-  useEffect(() => {
-    if (!scannerOpen) {
-      stopCamera();
-      return;
+    const added = addToCart(found, { beep: true });
+    if (added) {
+      setScanToast(`Skanerlandi: ${found.name}`);
+      setScannerOpen(false);
+      setTimeout(() => setScanToast(null), 2000);
+      return true;
     }
-    let cancelled = false;
-    let rafId = 0;
-
-    async function startCamera() {
-      setCameraError(null);
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError("Brauzer kamera skanerini qo'llab-quvvatlamaydi. Shtrix-kodni qo'lda kiriting.");
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', frameRate: { ideal: 60 } },
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-
-        const DetectorCtor = (
-          window as unknown as {
-            BarcodeDetector?: new (opts?: { formats: string[] }) => {
-              detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
-            };
-          }
-        ).BarcodeDetector;
-
-        if (DetectorCtor && videoRef.current) {
-          const detector = new DetectorCtor({
-            formats: ['ean_13', 'ean_8', 'code_128', 'qr_code', 'upc_a'],
-          });
-          const tick = async () => {
-            if (cancelled || !videoRef.current) return;
-            try {
-              const codes = await detector.detect(videoRef.current);
-              if (codes.length > 0 && codes[0].rawValue) {
-                const raw = codes[0].rawValue;
-                const found = products.find((p) => p.barcode === raw);
-                if (found) {
-                  addToCart(found);
-                  setScanToast(`Skanerlandi: ${found.name}`);
-                  setScannerOpen(false);
-                  setTimeout(() => setScanToast(null), 2000);
-                  return;
-                }
-              }
-            } catch {
-              // ignore frame errors
-            }
-            rafId = requestAnimationFrame(tick);
-          };
-          rafId = requestAnimationFrame(tick);
-        }
-      } catch {
-        setCameraError("Kamera ruxsati berilmadi yoki kamera topilmadi.");
-      }
-    }
-
-    void startCamera();
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-      stopCamera();
-    };
-  }, [scannerOpen, products]);
-
-  const toggleTorch = async () => {
-    const track = streamRef.current?.getVideoTracks()[0];
-    if (!track) return;
-    const next = !torchOn;
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: next } as unknown as MediaTrackConstraintSet],
-      });
-      setTorchOn(next);
-    } catch {
-      setCameraError("Ushbu qurilmada fonar (torch) qo'llab-quvvatlanmaydi.");
-    }
+    return false;
   };
 
   const handleSimulateScan = () => {
+    unlockScannerAudio();
     const available = products.filter((p) => p.stock > 0);
-    if (available.length === 0) return;
+    if (available.length === 0) {
+      playErrorBeep();
+      setError("Savatga qo'shish uchun omborda mahsulot yo'q.");
+      return;
+    }
     const pick = available[Math.floor(Math.random() * available.length)];
-    addToCart(pick);
-    setScanToast(`Skaner: ${pick.name} (${pick.barcode})`);
-    setScannerOpen(false);
-    setTimeout(() => setScanToast(null), 2000);
+    if (addToCart(pick, { beep: true })) {
+      setScanToast(`Skaner: ${pick.name} (${pick.barcode})`);
+      setScannerOpen(false);
+      setTimeout(() => setScanToast(null), 2000);
+    }
   };
 
   const handleFinalizeSale = async () => {
@@ -304,7 +242,10 @@ export const KassaView: React.FC<KassaViewProps> = ({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setScannerOpen(true)}
+                onClick={() => {
+                  unlockScannerAudio();
+                  setScannerOpen(true);
+                }}
                 className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-4 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 sm:flex-none whitespace-nowrap"
               >
                 <Camera className="h-4 w-4" />
@@ -646,62 +587,15 @@ export const KassaView: React.FC<KassaViewProps> = ({
       </div>
 
       {/* 60 FPS Camera Scanner Modal */}
-      {scannerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#0f1629] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <ScanBarcode className="h-5 w-5 text-cyan-400" />
-                <h3 className="font-display text-sm font-bold text-white">
-                  60 FPS Shtrix-kod Skaner
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setScannerOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="relative aspect-[4/3] bg-black">
-              <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="h-36 w-64 rounded-2xl border-2 border-cyan-400/80 shadow-[0_0_25px_rgba(34,211,238,0.4)]">
-                  <div className="h-0.5 w-full animate-pulse bg-emerald-400 mt-16" />
-                </div>
-              </div>
-              {cameraError && (
-                <div className="absolute inset-0 flex items-center justify-center bg-slate-950/90 p-6 text-center text-xs text-slate-300">
-                  {cameraError}
-                </div>
-              )}
-            </div>
-            <div className="flex items-center justify-between gap-2 p-3.5">
-              <button
-                type="button"
-                onClick={toggleTorch}
-                className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition ${
-                  torchOn
-                    ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                    : 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10'
-                }`}
-              >
-                <Flashlight className="h-4 w-4" />
-                <span>{torchOn ? "Fonar: YOQILGAN" : 'Fonar'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleSimulateScan}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-bold text-slate-950 hover:bg-emerald-400"
-              >
-                <ScanBarcode className="h-4 w-4" />
-                <span>Test Skan</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <BarcodeScannerModal
+        open={scannerOpen}
+        title="60 FPS Shtrix-kod Skaner"
+        subtitle="Mahsulot shtrix-kodini skanerlang — savatga ovoz bilan qo'shiladi"
+        onClose={() => setScannerOpen(false)}
+        onDetected={handleScannedBarcode}
+        onTestScan={handleSimulateScan}
+        testButtonLabel="Test Skan"
+      />
     </div>
   );
 };
